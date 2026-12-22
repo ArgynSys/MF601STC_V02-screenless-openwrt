@@ -1,6 +1,6 @@
 # MF601STC_V02 (M9S-LCD) — Screenless OpenWrt Daily-Driver Setup & Field Notes
 
-Personal configuration, test logs, photos, and hardware findings from running [`akbar-npj/msm8916-openwrt#247`](https://github.com/akbar-npj/msm8916-openwrt/pull/247) (`feat/board-mf601stc-v02`, commit `9aae5b7e`) on a real **`MF601STC_V02`** (`M9S-LCD`) 4G LTE MiFi router — later converted to **screenless/headless** operation after the LCD ribbon tore during housing modification.
+Personal configuration, test logs, and hardware findings from running [`akbar-npj/msm8916-openwrt#247`](https://github.com/akbar-npj/msm8916-openwrt/pull/247) (`feat/board-mf601stc-v02`, commit `9aae5b7e`) on a real **`MF601STC_V02`** (`M9S-LCD`) 4G LTE MiFi router — configured for **screenless/headless** daily-driver operation with the LCD removed.
 
 Related hardware teardown & EDL (`05c6:9008`) guide: [`ArgynSys/MF601STC_V02-M9S-LCD`](https://github.com/ArgynSys/MF601STC_V02-M9S-LCD)
 
@@ -23,7 +23,7 @@ Related hardware teardown & EDL (`05c6:9008`) guide: [`ArgynSys/MF601STC_V02-M9S
 - **USB Gadget:** `1d6b:0104` Multifunction Composite Gadget (`usb0` / `enp0s20f0u4i2`), IPv6 link-local SSH works
 - **LTE / Modem:** `Tele2 RU (25020, home)`, `LTE`, bands `B1/B3/B7/B8/B20/B38/B40/B41`, `SIM_EN` (`gpio24`) = `1`
 - **Audio:** `msm8916-voice` ALSA card probes cleanly
-- **LCD (prior to ribbon tear):** `ST7735S` 128×128 SPI3 + MPP4 backlight (`panel-mipi-dbi-spi` + `lcd-dashboard`) worked on first boot
+- **LCD (tested prior to headless conversion):** `ST7735S` 128×128 SPI3 + MPP4 backlight (`panel-mipi-dbi-spi` + `lcd-dashboard`) worked on first boot
 
 ---
 
