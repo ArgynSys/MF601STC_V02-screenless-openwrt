@@ -77,6 +77,19 @@ Without this, `qcom-carrier-autocfg` logged `Modem profile 1 matches APN 'jionet
 
 ---
 
+## Optional Status LED Mod (Free LCD Pads)
+
+With the LCD removed, the backlight and SPI3 pads on the display connector are free:
+
+- **Linux-controlled LED without a resistor (`LEDA` → LED → `LEDK` / `PM8916 MPP4`):**
+  - `MPP4` (`qcom,pm8916-mpp-led`) is a built-in constant-current sink in the PMIC, so a single LED can be wired directly between **`LEDA`** (anode, `~3.3–3.8 V`) and **`LEDK`** (`MPP4`, cathode) and controlled via `/sys/class/backlight/backlight-lcd/brightness` (start at `1` to keep current low; can be toggled, dimmed, or driven as a heartbeat/LTE/Wi-Fi indicator).
+  - *To locate the pins:* enable backlight (`echo 4 > /sys/class/backlight/backlight-lcd/brightness`) and probe the two outer pads on the LCD connector (`LEDA` stays at `~3.3–3.8 V`; `LEDK` floats at `brightness=0` and sinks to `GND` when `brightness > 0`).
+- **Simple always-on power LED:**
+  - If wiring to a plain `2.8–3.3 V` rail → `GND` instead of `MPP4`, **always use a series resistor** (`470 Ω – 1 kΩ`).
+- **Additional GPIOs free on the LCD connector:** `GPIO10` (CS), `GPIO23` (D/C), `GPIO25` (RESET) — usable as `1.8 V` `gpio-leds` (with a resistor; red/yellow LEDs or a transistor for blue/green/white).
+
+---
+
 ## Hardware & Software Findings (PR #247 Feedback)
 
 1. **Intermittent `MPSS authentication failed: -19` on `4080000.remoteproc`:**
