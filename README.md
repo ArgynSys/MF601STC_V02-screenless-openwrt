@@ -111,18 +111,3 @@ Without this, `qcom-carrier-autocfg` logged `Modem profile 1 matches APN 'jionet
 
 ---
 
-## Photos
-
-> All IMEI, MAC, SN, barcode, and QR code values on the PCB sticker have been redacted.
-
-| `OpenWrt booting` splash | Stock bezel clipping bottom row (`KEY: NONE`) |
-| --- | --- |
-| ![OpenWrt booting](images/01_openwrt_booting.jpg?raw=true) | ![LCD clipped by stock bezel](images/02_lcd_clipped_stock_bezel.jpg?raw=true) |
-
-| Removed masked bezel & stoppers | Cut upper stoppers inside housing |
-| --- | --- |
-| ![Bezel removed](images/03_bezel_removed_stoppers.jpg?raw=true) | ![Housing upper stoppers cut](images/04_housing_upper_stoppers_cut.jpg?raw=true) |
-
-| Full 128×128 dashboard visible after mod | PCB back with LCD ON (sticker redacted) |
-| --- | --- |
-| ![LCD full after mod](images/05_lcd_full_after_mod.jpg?raw=true) | ![PCB LCD on redacted](images/06_pcb_lcd_on_redacted.jpg?raw=true) |
