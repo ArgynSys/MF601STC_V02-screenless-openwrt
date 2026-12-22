@@ -1,6 +1,6 @@
 # MF601STC_V02 (M9S-LCD) — Screenless OpenWrt Daily-Driver Setup & Field Notes
 
-Personal configuration, test logs, and hardware findings from running [`akbar-npj/msm8916-openwrt#247`](https://github.com/akbar-npj/msm8916-openwrt/pull/247) (`feat/board-mf601stc-v02`, commit `9aae5b7e`) on a real **`MF601STC_V02`** (`M9S-LCD`) 4G LTE MiFi router — configured for **screenless/headless** daily-driver operation with the LCD removed.
+Personal configuration, test logs, and hardware findings from running [`akbar-npj/msm8916-openwrt#247`](https://github.com/akbar-npj/msm8916-openwrt/pull/247) (`feat/board-mf601stc-v02`, commit `9aae5b7e`) on a real **`MF601STC_V02`** (`M9S-LCD`) 4G LTE MiFi router — configured for **screenless/headless** daily-driver operation with the LCD removed for lower power draw and better battery life.
 
 Related hardware teardown & EDL (`05c6:9008`) guide: [`ArgynSys/MF601STC_V02-M9S-LCD`](https://github.com/ArgynSys/MF601STC_V02-M9S-LCD)
 
@@ -107,7 +107,7 @@ Without this, `qcom-carrier-autocfg` logged `Modem profile 1 matches APN 'jionet
 
 6. **M9S-LCD housing bezel clips full 128×128 dashboard:**
    - The stock masked polycarbonate bezel cuts off the bottom ~20–25 px (`KEY: NONE` row).
-   - Removing the upper plastic stoppers lets the panel sit higher so the full dashboard is visible — though note that prying/modding the panel risks tearing the flex ribbon (which is how this unit became screenless). A clear replacement window or a compact `lcd-dashboard` layout would avoid this.
+   - Removing the upper plastic stoppers lets the panel sit higher so the full dashboard is visible (be careful with the flex ribbon when modifying the housing). After verifying LCD support, this unit was converted to headless operation with the LCD removed to save power/battery for daily use. A clear replacement window or a compact `lcd-dashboard` layout would avoid housing mods.
 
 ---
 
