@@ -37,7 +37,25 @@ Measured directly on the router using the static `aarch64` `qms_lib` CLI from [s
 | Idle Latency / Jitter | **`23 ms` / `4 ms`** |
 | Download | **`22.8 Mbit/s`** (peak `25.28 Mbit/s`, `43.06 MB`) |
 | Upload | **`18.92 Mbit/s`** (peak `40.24 Mbit/s`, `35.8 MB`) |
-| Result Link | https://speedtest.ru/result/dd89c61b7d79b1f8921dd1a1f27bfecb |
+- **Result Link:** https://speedtest.ru/result/dd89c61b7d79b1f8921dd1a1f27bfecb
+
+### Assembled RF Survey, Thermals & Tuning
+
+- **Active LTE metrics (`Tele2 RU 25020`, assembled with stock internal antenna):**
+  - Band `B1` (`eutran-1`, EARFCN `100`): `RSSI -61 dBm`, `RSRP -89 dBm`, `RSRQ -11 dB`, `SNR +10.6 dB`
+  - Assembled speedtest (`kemerovo.speedtest.ru`): `13.28 Mbit/s` down / **`19.8 Mbit/s` up (peak `46.25 Mbit/s`)**, idle `25 ms` (jitter `6 ms`) — [result](https://speedtest.ru/result/6b66ce18984fa44df03ce4153699b465)
+- **Band survey (`B1..B41` tested, all bands restored for city-wide mobility):**
+  - `B1` (`100`): `RSRP -89 dBm`, `RSRQ -12 dB`, `SNR +10.2 dB`
+  - `B3` (`1475`): latched briefly at `100%` signal after restoring all bands
+  - `B40` (`38952`): `RSRP -108 dBm`, `RSRQ -16 dB`, `SNR +2.6 dB`
+  - `B7 / B8 / B20 / B38 / B41`: no cell at this location (kept enabled for mobility)
+- **Why an external antenna isn't needed here:**
+  - `MSM8916` is **LTE Cat 4** (no carrier aggregation, `150/50 Mbit/s` theoretical max). With `RSRP -89 dBm` / `SNR +10.6 dB`, upload already peaked at `46.25 Mbit/s` — download (`13–25 Mbit/s`) is limited by `B1` sector congestion on the tower, not weak reception. An external directional antenna only helps where `RSRP < -105 dBm` / `SNR < 3 dB` or to reach a less-congested `B3`/`B7` tower.
+- **Thermals & system tuning (27 min uptime):**
+  - `modem=45 °C`, `cpu=45 °C` (`cpu2-3=39 °C`, `pm8916=36.8 °C`)
+  - Already active: `flow_offloading=1`, `tcp_congestion_control=bbr`, `default_qdisc=fq_codel`, `schedutil` (`800/800 MHz`), `wwan0` MTU `1500`, `0` RX/TX errors or drops across `244 MB` transferred.
+  - Wi-Fi tuned for `RU`: `channel=6` (least crowded 2.4 GHz channel locally), `HT20`, `20 dBm`, `WPA2-PSK (CCMP)`, `multicast_to_unicast=1`.
+  - Note: `apk update` works, but `apk-key-refresh` reports a `kernel vermagic mismatch` against the main feed — avoid blind `apk upgrade` / `kmod-*` upgrades until PR #247 merges into `main`.
 
 ---
 
