@@ -37,7 +37,7 @@ Measured directly on the router using the static `aarch64` `qms_lib` CLI from [s
 | Idle Latency / Jitter | **`23 ms` / `4 ms`** |
 | Download | **`22.8 Mbit/s`** (peak `25.28 Mbit/s`, `43.06 MB`) |
 | Upload | **`18.92 Mbit/s`** (peak `40.24 Mbit/s`, `35.8 MB`) |
-- **Result Link:** https://speedtest.ru/result/dd89c61b7d79b1f8921dd1a1f27bfecb
+| Result Link | https://speedtest.ru/result/dd89c61b7d79b1f8921dd1a1f27bfecb |
 
 ### Assembled RF Survey, Thermals & Tuning
 
