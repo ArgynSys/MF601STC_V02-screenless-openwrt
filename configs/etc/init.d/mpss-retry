@@ -1,0 +1,33 @@
+#!/bin/sh /etc/rc.common
+# Fast retry loop for intermittent "MPSS authentication failed: -19" on MF601STC_V02.
+
+START=18
+USE_PROCD=1
+
+start_service() {
+	procd_open_instance
+	procd_set_param command /bin/sh -c "
+		rproc=\"\"
+		i=0
+		while [ -z \"\$rproc\" ] && [ \$i -lt 30 ]; do
+			for r in /sys/class/remoteproc/remoteproc*; do
+				[ \"\$(cat \"\$r/name\" 2>/dev/null)\" = \"4080000.remoteproc\" ] && rproc=\"\$r\" && break
+			done
+			[ -n \"\$rproc\" ] || { sleep 1; i=\$((i + 1)); }
+		done
+		[ -n \"\$rproc\" ] || { logger -t mpss-retry \"4080000.remoteproc not found\"; exit 0; }
+		i=1
+		while [ \$i -le 30 ]; do
+			st=\$(cat \"\$rproc/state\" 2>/dev/null)
+			if [ \"\$st\" = \"running\" ]; then
+				logger -t mpss-retry \"4080000.remoteproc is running (check \$i)\"
+				exit 0
+			fi
+			logger -t mpss-retry \"attempt \$i/30: state=\$st, starting\"
+			echo start > \"\$rproc/state\" 2>/dev/null || true
+			i=\$((i + 1))
+		done
+		logger -t mpss-retry \"FAILED after 30 attempts\"
+	"
+	procd_close_instance
+}
