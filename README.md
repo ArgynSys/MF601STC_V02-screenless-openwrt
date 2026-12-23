@@ -78,16 +78,21 @@ chmod +x /etc/init.d/mpss-retry
 - Retries up to 30 times and exits immediately once `state == running`.
 - Confirmed working across clean reboots with **100% stock MF601 `mba.mbn`**.
 
-### 3. Disable `qcom-carrier-autocfg` (fixes Tele2 RU `25020` reconnect loop)
+### 3. Disable `qcom-carrier-autocfg` (fixes Tele2 RU `25020` reconnect loop) & enable CSFB voice calls
 ```sh
 /etc/init.d/qcom-carrier-autocfg stop
 /etc/init.d/qcom-carrier-autocfg disable
 uci set network.modem.apn='internet.tele2.ru'
 uci set network.modem.iptype='ipv4'
 uci set network.modem.auth='none'
+uci set network.modem.allowedmode='3g|4g'
+uci set network.modem.preferredmode='4g'
 uci commit network
+ifup modem
 ```
-Without this, `qcom-carrier-autocfg` logged `Modem profile 1 matches APN 'jionet' / PDP type 'ipv4v6'` and kept cycling the radio against `internet.tele2.ru` / `ipv4`.
+- **Why `3g|4g` (`preferredmode='4g'`) matters:** the default `network.modem.allowedmode='4g'` blocks CSFB fallback, causing outgoing calls to drop immediately with `QMI protocol error (13): 'NoNetworkFound'`. With `allowedmode='3g|4g'` and `preferredmode='4g'`, **both incoming and outgoing calls work** (CSFB to 3G) while data stays on LTE.
+- **VoLTE / IMS status (TODO):** `qmicli -p -d /dev/wwan0qmi0 --ims-get-ims-services-enabled-setting` returns `QMI protocol error (31): 'InvalidServiceType'` on stock `MF601S-EU 20230102` (no active QMI IMS service yet — same EFS/IMS gap noted in PR #247). To be investigated later.
+Without `qcom-carrier-autocfg` disabled, it logged `Modem profile 1 matches APN 'jionet' / PDP type 'ipv4v6'` and kept cycling the radio against `internet.tele2.ru` / `ipv4`.
 
 ### 4. Security checklist (set on device)
 - Set a `root` password in LuCI (`http://192.168.8.1`) or via `passwd`.
