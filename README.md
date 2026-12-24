@@ -99,7 +99,14 @@ ifup modem
   - Applied upstream issue `#250` fixes locally to `/usr/sbin/imsdcm` (pass `ip-type` from `fam` instead of hardcoded `ipv4v6`) and `/etc/ModemManager/connection.d/10-report-down` (exit early on `""|"--"` interface).
   - **Bug found in `S94ims-profile`:** calls `usleep`, which is not compiled into BusyBox (`usleep: applet not found`), so its 60 s wait exits immediately.
   - **Warning — do NOT activate `Commercial-Reliance` MCFG on `MF601STC_V02`:** loading and activating `generic/apac/reliance/commerci/mcfg_sw.mbn` (`F8:65:20:0A:37:94:52:73:8A:56:9B:AD:C1:3E:ED:9F:EB:5C:6C:F4`, `29816 B`) left OpenWrt Wi-Fi/USB unreachable after reboot. Recovered in `< 1 s` by restoring stock `modemst1.bin`, `modemst2.bin`, `fsg.bin`, and `fsc.bin` via `fastboot`.
-  - Next step for VoLTE: keep `ROW_Generic_3GPP` active and test `ims_operation_mode=02` / proper `qp_ims_reg_config` without swapping MCFG.
+  - **Official `Gen_3GPP` MCFG (`24772 B`) DOES work cleanly:** loading and activating `generic/common/row/gen_3gpp/mcfg_sw.mbn` (`Gen_3GPP`, `Version: 0x2010809`, `ID: 8B:A0:0E:FD:8D:33:CD:B1:9E:93:0D:19:4D:71:DF:56:70:64:AB:C9`) replaces the stripped stock `ROW_Generic_3GPP` (`8984 B`), boots cleanly with `S18mpss-retry` (attempt 3), and keeps LTE data working.
+  - **After `Gen_3GPP` + `volte-setup apply` (`IMS_enable=01`, `ims_hybrid_enable=01`, `ims_operation_mode=02`, `voice_domain_pref=03` 1 byte, `qp_ims_reg_config` `405 B` APN=`ims`):**
+    - `qrtr-lookup` publishes all 3 modem IMS services: `31` (Presence), `18` (Settings), `33` (Application/`IMSA`).
+    - `qmicli --nas-get-system-info` confirms `Tele2 RU` broadcasts **`IMS voice support: 'yes'`**.
+    - `IMSA` reports `Status: 'not-registered'` (`Technology: 'wwan'`), `UE to TAS service: 'available'`, and `initial bearer apn: ims` (`ipv4v6`).
+    - The modem sends `msg 0x23` (with a link-local IPv6) to `imsdcm` (`QMI 770`) in hybrid mode, and stops doing so in internal mode (`ims_hybrid_enable=00`), confirming `ims_hybrid_enable=01` is required — but still does not send `msg 0x20` (start IMS PDN).
+  - **Additional bug found in `diag_efs`:** files containing `0x7d` (e.g., `qp_ims_sip_extended_0_config`) suffer a 1-byte HDLC escaping shift on read-back/write (`MISMATCH`). Loading `Gen_3GPP` via PDC avoids this because the modem unpacks the MBN internally.
+  - **Next step for full VoLTE:** capture modem DIAG/IMS logs on `Gen_3GPP` (hybrid mode `01`) to see why `0x20` is not issued after `0x23`, or inspect Tele2 RU `25020` IPv4 vs IPv4v6 IMS bearer requirements.
 
 ### 4. Stability fixes (watchdog SSR & `steer`/`AmneziaWG` offloading)
 ```sh
