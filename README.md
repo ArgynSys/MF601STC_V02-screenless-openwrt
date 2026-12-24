@@ -106,7 +106,17 @@ ifup modem
     - `IMSA` reports `Status: 'not-registered'` (`Technology: 'wwan'`), `UE to TAS service: 'available'`, and `initial bearer apn: ims` (`ipv4v6`).
     - The modem sends `msg 0x23` (with a link-local IPv6) to `imsdcm` (`QMI 770`) in hybrid mode, and stops doing so in internal mode (`ims_hybrid_enable=00`), confirming `ims_hybrid_enable=01` is required — but still does not send `msg 0x20` (start IMS PDN).
   - **Additional bug found in `diag_efs`:** files containing `0x7d` (e.g., `qp_ims_sip_extended_0_config`) suffer a 1-byte HDLC escaping shift on read-back/write (`MISMATCH`). Loading `Gen_3GPP` via PDC avoids this because the modem unpacks the MBN internally.
-  - **Next step for full VoLTE:** capture modem DIAG/IMS logs on `Gen_3GPP` (hybrid mode `01`) to see why `0x20` is not issued after `0x23`, or inspect Tele2 RU `25020` IPv4 vs IPv4v6 IMS bearer requirements.
+  - **Tele2 RU `apn=ims` & decoded modem F3 trace (`2026-12-24`):**
+    - Manual `mmcli --create-bearer="apn=ims,ip-type=ipv4"` connects immediately on `wwan1` (`7.66.203.246/30`, `bytes rx: 25212`); even when requesting `ipv4v6`, Tele2 RU returns **IPv4 only** (confirming upstream issue `#250`).
+    - Binary `0x79` (`ssid=51`) F3 decode (`diag_logtool cntl-enable-range /dev/rpmsg1 12000`, `9.4 MB` capture) revealed the exact internal failure:
+      ```text
+      qipcalliface.c:6916 | qipcalliface_update_E911_capability ECMP = 0, initRequired 1, sys_mode 512
+      qpDplCallCtrl.c:5337 | qpDplCallCtrlCapReg: Register AppID=1, RATMask=512
+      PDPHandler.cpp:595 | CPDPHandler::CanPDPActivated ProfileDeletionPending[0]
+      PDPHandler.cpp:438 | CPDPHandler ===== EventPdpFailure entry state 1 reason 338
+      ```
+    - **Next step for full VoLTE:** switch WDS `profile3` (`ims`) from `ipv4-or-ipv6` to `ipv4` (`qmicli -p -d /dev/wwan0qmi0 --wds-modify-profile="3gpp,3,apn=ims,pdp-type=ipv4"`) and re-test `IMSA` / `msg 0x20`.
+    - *Tip:* always run `diag_logtool cntl-disable /dev/rpmsg1` immediately after a wide `cntl-enable-range 12000` capture — leaving F3 open floods `rpmsg0` (~1.2 MB/s) and stalls SSH banner exchange until reboot.
 
 ### 4. Stability fixes (watchdog SSR & `steer`/`AmneziaWG` offloading)
 ```sh
