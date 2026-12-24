@@ -91,10 +91,30 @@ uci commit network
 ifup modem
 ```
 - **Why `3g|4g` (`preferredmode='4g'`) matters:** the default `network.modem.allowedmode='4g'` blocks CSFB fallback, causing outgoing calls to drop immediately with `QMI protocol error (13): 'NoNetworkFound'`. With `allowedmode='3g|4g'` and `preferredmode='4g'`, **both incoming and outgoing calls work** (CSFB to 3G) while data stays on LTE.
-- **VoLTE / IMS status (TODO):** `qmicli -p -d /dev/wwan0qmi0 --ims-get-ims-services-enabled-setting` returns `QMI protocol error (31): 'InvalidServiceType'` on stock `MF601S-EU 20230102` (no active QMI IMS service yet — same EFS/IMS gap noted in PR #247). To be investigated later.
+- **VoLTE / IMS investigation (`2026-12-24`):**
+  - Stock `modem.bin` contains **`MPSS.DPM.2.0.2.c1-00178-M8936FAAAANUZM-1_20161104_023832`** (same baseband generation as working `UFI003 MB V02` in `Docs/IMS_VOLTE.md`), and `qrtr-lookup` shows `QMI 770` (`IMS data service`) is present.
+  - `qmicli -p -d /dev/wwan0qmi0 --ims-get-ims-services-enabled-setting` returning `QMI protocol error (31): 'InvalidServiceType'` was a false lead; the right query is `qmicli -d qrtr://0 --imsa-get-ims-registration-status`.
+  - Stock EFS (`modemst1`/`modemst2`) lacks all 5 IMS items (`IMS_enable`, `ims_hybrid_enable`, `ims_operation_mode`, `qp_ims_reg_config`, `voice_domain_pref`).
+  - Writing `IMS_enable=01`, `ims_hybrid_enable=01`, `voice_domain_pref=03` via `volte-setup apply` brings `IMSA` online (`QMI error (3): Internal` → `Status: 'not-registered'`, services `unavailable`).
+  - Applied upstream issue `#250` fixes locally to `/usr/sbin/imsdcm` (pass `ip-type` from `fam` instead of hardcoded `ipv4v6`) and `/etc/ModemManager/connection.d/10-report-down` (exit early on `""|"--"` interface).
+  - **Bug found in `S94ims-profile`:** calls `usleep`, which is not compiled into BusyBox (`usleep: applet not found`), so its 60 s wait exits immediately.
+  - **Warning — do NOT activate `Commercial-Reliance` MCFG on `MF601STC_V02`:** loading and activating `generic/apac/reliance/commerci/mcfg_sw.mbn` (`F8:65:20:0A:37:94:52:73:8A:56:9B:AD:C1:3E:ED:9F:EB:5C:6C:F4`, `29816 B`) left OpenWrt Wi-Fi/USB unreachable after reboot. Recovered in `< 1 s` by restoring stock `modemst1.bin`, `modemst2.bin`, `fsg.bin`, and `fsc.bin` via `fastboot`.
+  - Next step for VoLTE: keep `ROW_Generic_3GPP` active and test `ims_operation_mode=02` / proper `qp_ims_reg_config` without swapping MCFG.
+
+### 4. Stability fixes (watchdog SSR & `steer`/`AmneziaWG` offloading)
+```sh
+uci set modem-watchdog.recovery.ssr_enabled='0'
+uci commit modem-watchdog
+uci set firewall.@defaults[0].flow_offloading='0'
+uci commit firewall
+```
+- **Why `ssr_enabled='0'` matters:** when `modem-bearer-watchdog` triggers Stage 3 SSR (`4080000.remoteproc` restart) after a traffic stall, the modem can hit the intermittent `MPSS authentication failed: -19` error. Because the watchdog has no retry loop, `remoteproc0` stays `offline` until manually restarted (or rebooted).
+- **Why `flow_offloading='0'` matters:** software flow offloading conflicts with `steer` / `AmneziaWG` policy-routing nftables rules.
+- Also observed a one-off kernel Oops (`copy_mm` + `__slab_free`/`kfree`/`__fput`) at `uptime 18489s` on `6.12.112` — cleared after reboot.
+
 Without `qcom-carrier-autocfg` disabled, it logged `Modem profile 1 matches APN 'jionet' / PDP type 'ipv4v6'` and kept cycling the radio against `internet.tele2.ru` / `ipv4`.
 
-### 4. Security checklist (set on device)
+### 5. Security checklist (set on device)
 - Set a `root` password in LuCI (`http://192.168.8.1`) or via `passwd`.
 - Enable WPA2-PSK on `default_radio0` (default image ships open `encryption='none'`).
 
