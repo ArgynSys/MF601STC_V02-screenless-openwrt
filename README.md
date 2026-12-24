@@ -129,9 +129,28 @@ uci commit firewall
 - **Why `flow_offloading='0'` matters:** software flow offloading conflicts with `steer` / `AmneziaWG` policy-routing nftables rules.
 - Also observed a one-off kernel Oops (`copy_mm` + `__slab_free`/`kfree`/`__fput`) at `uptime 18489s` on `6.12.112` — cleared after reboot.
 
+### 5. Daily-driver optimizations (DNS, `TTL=64`, sysctl, disabled daemons)
+- **DNS (`dnsmasq` for IPv4-only LTE):** `filter_aaaa='1'`, `cachesize='4096'`.
+- **Tethering TTL/HL fix (`/etc/nftables.d/99-ttl64.nft`):**
+  ```nft
+  chain ttl64_postrouting {
+  	type filter hook postrouting priority mangle; policy accept;
+  	oifname "wwan*" ip ttl set 64
+  	oifname "wwan*" ip6 hoplimit set 64
+  }
+  ```
+- **Kernel `sysctl` (`/etc/sysctl.d/99-openmodem-tuning.conf`):** `rmem_max/wmem_max=2097152`, `rmem_default/wmem_default=262144`, `tcp_fastopen=3`, `vm.swappiness=20` (on top of `bbr` + `fq_codel`).
+- **Disabled unused daemons:** `lcd-logo`, `modem-led-monitor`, `wifi-led-monitor`, `battery-led-monitor`, `himi-ok`, `f3cap`, `zerotier`, and the **Bluetooth stack** (`bluetoothd`, `btagent`, `bt-ssp-guard`, `bt-spp`, `hfp-ag`).
+- **How to re-enable Bluetooth later:**
+  ```sh
+  for svc in bluetoothd btagent bt-ssp-guard bt-spp hfp-ag; do
+    /etc/init.d/$svc enable && /etc/init.d/$svc start
+  done
+  ```
+
 Without `qcom-carrier-autocfg` disabled, it logged `Modem profile 1 matches APN 'jionet' / PDP type 'ipv4v6'` and kept cycling the radio against `internet.tele2.ru` / `ipv4`.
 
-### 5. Security checklist (set on device)
+### 6. Security checklist (set on device)
 - Set a `root` password in LuCI (`http://192.168.8.1`) or via `passwd`.
 - Enable WPA2-PSK on `default_radio0` (default image ships open `encryption='none'`).
 
